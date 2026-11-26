@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 WINDOW = 60           # days left out around a history row's date when encoding it
-DROP_DEP_HOUR = True   # row-level dep_hour drifts between train and test (Agent 01 audit)
+DROP_DEP_HOUR = False  # raw dep_hour = timetable era; CV better with it (03: TT .1160 vs .1199)
 REDUCED_START, REDUCED_END = pd.Timestamp("2025-04-01"), pd.Timestamp("2025-11-30")
 K_SHRINK = 5.0          # empirical-Bayes prior strength (pseudo-observations)
 DAILY_START = pd.Timestamp("2024-06-14")   # daily service starts (weekend-only before)
@@ -167,10 +167,11 @@ def build_features(df, origin):
     f = pd.concat(feats, axis=1)
     f["horizon"] = (d["trip_date"] - origin).dt.days.clip(lower=0)
     f = pd.concat([f, _calendar(d)], axis=1)
-    # dep_hour drift fix: per-train modal departure hour from history (same for train and test rows)
-    mode = hist.assign(h=f.loc[hist.index, "dep_hour"].round(2)).groupby("train_n")["h"].agg(
-        lambda x: x.mode().iloc[0])
-    f["dep_hour_mode"] = d["train_n"].map(mode).fillna(f["dep_hour"]).to_numpy()
+    # departure_time is a timetable era per train (changes over time; constant in test = latest era).
+    # dep_hour_last = value on each train's last history day (<= origin), the test-time value.
+    h = hist.assign(h=f.loc[hist.index, "dep_hour"]).sort_values("trip_date")
+    last = h.groupby("train_n")["h"].last()
+    f["dep_hour_last"] = d["train_n"].map(last).fillna(f["dep_hour"]).to_numpy()
     if DROP_DEP_HOUR:
         f = f.drop(columns="dep_hour")
     return f
