@@ -11,8 +11,6 @@ import numpy as np
 import pandas as pd
 
 WINDOW = 60           # days left out around a history row's date when encoding it
-DROP_DEP_HOUR = True   # row-level dep_hour drifts between train and test (Agent 01 audit)
-REDUCED_START, REDUCED_END = pd.Timestamp("2025-04-01"), pd.Timestamp("2025-11-30")
 K_SHRINK = 5.0          # empirical-Bayes prior strength (pseudo-observations)
 DAILY_START = pd.Timestamp("2024-06-14")   # daily service starts (weekend-only before)
 
@@ -41,14 +39,12 @@ def _static(d):
     f["from_station_id"] = d["from_station_id"]
     f["to_station_id"] = d["to_station_id"]
     t = d["departure_time"].str.split(":", expand=True).astype(float)
-    f["dep_hour"] = t[0] + t[1] / 60.0   # row value: noisy in train, constant per train in test
+    f["dep_hour"] = t[0] + t[1] / 60.0
     f["capacity"] = d["capacity"]
     f["dow"] = d["dow"]
     f["month"] = d["month"]
     f["doy"] = dt.dt.dayofyear
     f["is_weekend"] = (d["dow"] >= 5).astype(int)
-    # 709/710 ran with fewer local cars 2025-04-01..2025-11-30 (organiser note); 0 for test months
-    f["reduced_stock"] = (d["train_n"].isin([709, 710]) & (dt >= REDUCED_START) & (dt <= REDUCED_END)).astype(int)
     f["daily_regime"] = (dt >= DAILY_START).astype(int)
     return f
 
@@ -167,12 +163,6 @@ def build_features(df, origin):
     f = pd.concat(feats, axis=1)
     f["horizon"] = (d["trip_date"] - origin).dt.days.clip(lower=0)
     f = pd.concat([f, _calendar(d)], axis=1)
-    # dep_hour drift fix: per-train modal departure hour from history (same for train and test rows)
-    mode = hist.assign(h=f.loc[hist.index, "dep_hour"].round(2)).groupby("train_n")["h"].agg(
-        lambda x: x.mode().iloc[0])
-    f["dep_hour_mode"] = d["train_n"].map(mode).fillna(f["dep_hour"]).to_numpy()
-    if DROP_DEP_HOUR:
-        f = f.drop(columns="dep_hour")
     return f
 
 
