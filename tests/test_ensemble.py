@@ -45,9 +45,15 @@ def test_daytype_weights_valid_and_applied(tmp_path):
     t = pd.read_csv(ROOT / "data/raw/test.csv", usecols=["id", "train_n", "trip_date"]).set_index("id")
     base = pd.DataFrame({m: pd.read_parquet(ROOT / f"artifacts/test/{m}.parquet").set_index("id").pred
                          for m in cfg["base_models"] + [cfg["alt_model"]]}).loc[t.index]
+    cal = pd.read_parquet(ROOT / "data/processed/calendar.parquet").assign(date=lambda c: pd.to_datetime(c["date"])).set_index("date")
     tn, d = next(iter(dt.items()))
-    for name, wk in (("weekday", False), ("weekend", True)):
-        m = (t.train_n == int(tn)) & ((pd.to_datetime(t.trip_date).dt.day_of_week >= 5) == wk)
+    dates = pd.to_datetime(t.trip_date)
+    dow, off = dates.dt.day_of_week, dates.map(cal["is_offday"]).fillna(0) == 1
+    masks = {"weekend": dow >= 5, "weekday_offday": (dow < 5) & off, "weekday": (dow < 5) & ~off}
+    for name, dm in masks.items():
+        m = (t.train_n == int(tn)) & dm
+        if not m.any():
+            continue
         w = d[name]
         exp = ((1 - w) * base.loc[m, cfg["base_models"]].mean(axis=1) + w * base.loc[m, cfg["alt_model"]]).clip(lower=0)
         assert np.allclose(sub.loc[m[m].index, "occupancy"], exp)

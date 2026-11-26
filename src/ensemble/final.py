@@ -21,11 +21,15 @@ def main(out):
     X = X.reindex(t.index)
     assert X.notna().all().all(), "missing test predictions"
     w = t.train_n.map(lambda x: cfg["w_alt_by_train"].get(str(x), cfg["w_alt_default"])).to_numpy()
-    dow = pd.to_datetime(pd.read_csv(ROOT / "data/raw/test.csv", usecols=["id", "trip_date"])
-                         .set_index("id").trip_date).dt.day_of_week.reindex(t.index).to_numpy()
-    for tn, dt in cfg.get("w_alt_daytype", {}).items():  # Mon-Fri incl. holiday weekdays / Sat-Sun
+    td = pd.read_csv(ROOT / "data/raw/test.csv", usecols=["id", "trip_date"]).set_index("id").reindex(t.index)
+    dates = pd.to_datetime(td.trip_date)
+    dow = dates.dt.day_of_week.to_numpy()
+    cal = pd.read_parquet(ROOT / "data/processed/calendar.parquet").assign(date=lambda c: pd.to_datetime(c["date"]))
+    off = dates.map(cal.set_index("date")["is_offday"]).fillna(0).to_numpy() == 1  # label-free calendar flag
+    for tn, dt in cfg.get("w_alt_daytype", {}).items():  # Sat/Sun; Mon-Fri off-days (holidays); plain Mon-Fri
         m = (t.train_n == int(tn)).to_numpy()
-        w = np.where(m & (dow < 5), dt["weekday"], np.where(m & (dow >= 5), dt["weekend"], w))
+        wk = dt.get("weekday_offday", dt["weekday"])
+        w = np.where(m & (dow >= 5), dt["weekend"], np.where(m & off, wk, np.where(m, dt["weekday"], w)))
     p = (1 - w) * X[cfg["base_models"]].mean(axis=1).to_numpy() + w * X[cfg["alt_model"]].to_numpy()
     p = pd.Series(np.maximum(p, 0.0), index=t.index).reindex(sub["id"])  # clip >= 0 only
     assert p.notna().all() and len(p) == len(sub)
