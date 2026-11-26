@@ -9,11 +9,11 @@ m_alt_two_stage:
 m_alt_routed_v2:
 	$(PY) -m src.models.alt.run_cv alt_routed_v2 routed
 
-# Agent 03 final GBM commands (seed lists fixed in code; TUNED reads src/models/gbm/best_lgbm.json)
+# Agent 03 final GBM commands (seed lists fixed in code; TUNED_FILE = best_lgbm_tsh.json for the tsh features)
 m_lgbm_nodep:
-	SEEDS=5 TUNED=1 DEP=0 $(PY) -m src.models.gbm.run_cv lgbm_nodep lgbm 'tuned Optuna TT'
+	SEEDS=5 TUNED=1 TUNED_FILE=src/models/gbm/best_lgbm_tsh.json DEP=0 $(PY) -m src.models.gbm.run_cv lgbm_nodep lgbm 'tuned Optuna TT'
 m_lgbm_main:
-	SEEDS=5 TUNED=1 DEP=1 $(PY) -m src.models.gbm.run_cv lgbm_main lgbm 'tuned Optuna TT'
+	SEEDS=5 TUNED=1 TUNED_FILE=src/models/gbm/best_lgbm_tsh.json DEP=1 $(PY) -m src.models.gbm.run_cv lgbm_main lgbm 'tuned Optuna TT'
 m_xgb_nodep:
 	SEEDS=3 DEP=0 $(PY) -m src.models.gbm.run_cv xgb_nodep xgb 'default params'
 m_cat_nodep:

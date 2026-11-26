@@ -49,3 +49,10 @@ blend CV all .1590 -> .1576, TT .1180 -> .1172 (A .1180->.1166, B .0751 same, C 
 After 03's tuned single-model check the gain is -.0009 TT (B, C worse). Within noise, touches every
 model; main stays on the verified features. Revisit only if there is slack before the freeze and 03
 re-tunes (15 min) and the gain on fold A holds.
+
+## UPDATE: tsh_mean ADOPTED (2026-11-27, supersedes the entry above)
+After 03 re-tuned LGBM on the tsh features (lgbm_nodep TT .1153 -> .1116, fold A .1242 -> .1163),
+the full pipeline (make all, params best_lgbm_tsh.json) gives blend CV all .1590 -> .1563 and
+TT .1180 -> .1161, better in every fold (A .1180->.1157, B .0751->.0740, C .1609->.1591).
+Rerun is bit-identical (seedcheck). tsh_mean is a label-free calendar x history profile built by
+the same leave-window-out machinery.

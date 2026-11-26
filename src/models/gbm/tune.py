@@ -1,11 +1,13 @@
 """Optuna tuning for LightGBM, time-boxed, seeded; objective = test-trains-only CV summary (A double). No LB use.
 Usage: python -m src.models.gbm.tune [minutes]"""
-import sys, json
+import sys, os, json
 import optuna, pandas as pd
 from src.common import cv
 from src.models.gbm import lgbm
 
 minutes = float(sys.argv[1]) if len(sys.argv) > 1 else 20
+out = sys.argv[2] if len(sys.argv) > 2 else "src/models/gbm/best_lgbm.json"
+lgbm.DEP = os.environ.get("DEP", "1") == "1"
 df = pd.read_csv("data/raw/train.csv")
 base = dict(lgbm.PARAMS)
 
@@ -28,4 +30,4 @@ def objective(trial):
 study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=42))
 study.optimize(objective, timeout=minutes * 60)
 print(study.best_value, json.dumps(study.best_params))
-json.dump(study.best_params, open("src/models/gbm/best_lgbm.json", "w"), indent=1)
+json.dump(study.best_params, open(out, "w"), indent=1)
