@@ -72,3 +72,4 @@ pseudo-fold actual .069; alt_routed_v2 predicts ~.09. Pseudo-fold wRMSE for 27/2
 Weekday/weekend comes from trip_date only (no batch information).
 
 Public LB context (2026-11-27, user report): leader ~0.05, ours 0.14860 (before the 27/28 day-type weights).
+Public LB 0.13987 for the blend with tsh_mean + re-tuned LGBM + 27/28 day-type weights (was 0.14860 before; expected from CV ~.12). Information only.
