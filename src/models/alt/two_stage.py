@@ -11,6 +11,7 @@ from .stat_mean import StatMean, _holiday_flag
 
 CFG = dict(half_life=240.0, season_bonus=3.0, k=3.0, k_shape=5.0, shape_hl=365.0, hol_mult=True, hol_k=30.0, regime=False,
            damp=False, hl_long=720.0, hl_short=45.0, alpha=1.0, phi=0.8,
+           lvl_hol=False, hol_cols=["is_holiday"],
            offday=False, off_k=3.0, off_gap=0.1, off_min=5)
 
 
@@ -48,10 +49,10 @@ class TwoStage:
         df = train_df[pd.to_datetime(train_df["trip_date"]) <= o].copy()
         self.o = o
         tr = _trips(df)
-        self.lvl = StatMean(half_life=c["half_life"], season_bonus=c["season_bonus"], k=c["k"], hol=False, regime=c["regime"]).fit(tr, origin)
+        self.lvl = StatMean(half_life=c["half_life"], season_bonus=c["season_bonus"], k=c["k"], hol=c["lvl_hol"], hol_cols=c["hol_cols"], regime=c["regime"]).fit(tr, origin)
         self.lvl_s = self.lvl_l = None
         if c["damp"]:
-            kw = dict(season_bonus=c["season_bonus"], k=c["k"], hol=False, regime=c["regime"])
+            kw = dict(season_bonus=c["season_bonus"], k=c["k"], hol=c["lvl_hol"], hol_cols=c["hol_cols"], regime=c["regime"])
             self.lvl_s = StatMean(half_life=c["hl_short"], **kw).fit(tr, origin)
             self.lvl_l = StatMean(half_life=c["hl_long"], **kw).fit(tr, origin)
         # holiday-weekday -> weekend pull (lambda per train, shrunk to pooled)

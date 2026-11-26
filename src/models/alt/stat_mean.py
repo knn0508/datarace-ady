@@ -31,13 +31,32 @@ def _holiday_flag(dates):
     return flag.astype(int) * 2 + (near & ~flag).astype(int)
 
 
+_CAL = None
+
+
+def _cal_flag(dates, cols):
+    """Calendar-based day type (label-free): bit per column in `cols` of data/processed/calendar.parquet."""
+    global _CAL
+    if _CAL is None:
+        c = pd.read_parquet("data/processed/calendar.parquet")
+        _CAL = c.assign(k=c["date"].astype(str).str[:10]).set_index("k")
+    r = _CAL.reindex(pd.to_datetime(dates).dt.strftime("%Y-%m-%d"))
+    out = np.zeros(len(r), dtype=int)
+    for i, c in enumerate(cols):
+        out += (r[c].fillna(False).astype(bool).to_numpy().astype(int)) << i
+    return out
+
+
 def _prep(df, cfg):
     d = pd.DataFrame(index=df.index)
     dt = pd.to_datetime(df["trip_date"])
     d["train_n"] = df["train_n"].to_numpy()
     d["seg"] = df["from_station_id"].astype(str).to_numpy() + "_" + df["to_station_id"].astype(str).to_numpy()
     d["dow"] = dt.dt.dayofweek.to_numpy()
-    d["hol"] = _holiday_flag(dt).to_numpy() if cfg["hol"] else 0
+    if cfg["hol"] == "cal":
+        d["hol"] = _cal_flag(dt, cfg.get("hol_cols", ["is_holiday"]))
+    else:
+        d["hol"] = _holiday_flag(dt).to_numpy() if cfg["hol"] else 0
     d["date"] = dt
     d["reg"] = 0
     if cfg.get("regime"):

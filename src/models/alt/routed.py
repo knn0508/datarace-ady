@@ -2,9 +2,9 @@
 import numpy as np
 from .two_stage import TwoStage
 
-OFFDAY = True
-GENERAL = dict(hol_mult=False, half_life=150, k_shape=1, regime=True, damp=True, phi=0.95, alpha=0.5, offday=OFFDAY)
-SPECIAL = dict(hol_mult=False, half_life=400, season_bonus=8, k_shape=1, regime=True, damp=False)
+OFFDAY = False
+GENERAL = dict(hol_mult=False, half_life=150, k_shape=1, regime=True, damp=True, phi=0.95, alpha=0.5, offday=OFFDAY, lvl_hol="cal", hol_cols=["is_holiday", "is_school_break"])
+SPECIAL = dict(hol_mult=False, half_life=400, season_bonus=8, k_shape=1, regime=True, damp=False, lvl_hol="cal", hol_cols=["is_holiday", "is_school_break"])
 SPECIAL_TRAINS = (709, 710)
 _G = _S = None
 
