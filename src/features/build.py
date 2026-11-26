@@ -12,6 +12,7 @@ import pandas as pd
 
 WINDOW = 60           # days left out around a history row's date when encoding it
 DROP_DEP_HOUR = True   # row-level dep_hour drifts between train and test (Agent 01 audit)
+REDUCED_START, REDUCED_END = pd.Timestamp("2025-04-01"), pd.Timestamp("2025-11-30")
 K_SHRINK = 5.0          # empirical-Bayes prior strength (pseudo-observations)
 DAILY_START = pd.Timestamp("2024-06-14")   # daily service starts (weekend-only before)
 
@@ -46,6 +47,8 @@ def _static(d):
     f["month"] = d["month"]
     f["doy"] = dt.dt.dayofyear
     f["is_weekend"] = (d["dow"] >= 5).astype(int)
+    # 709/710 ran with fewer local cars 2025-04-01..2025-11-30 (organiser note); 0 for test months
+    f["reduced_stock"] = (d["train_n"].isin([709, 710]) & (dt >= REDUCED_START) & (dt <= REDUCED_END)).astype(int)
     f["daily_regime"] = (dt >= DAILY_START).astype(int)
     return f
 
