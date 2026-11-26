@@ -29,3 +29,10 @@
   rows are the latest era; do not add features that rely on era changes inside the test window.
   Robust variant for the final blend: a model without raw dep_hour (agree with 05).
 - Extra trains stay in the fit (excluding them: TT sum .1303 vs .1199).
+
+## Decision: unvalidated model changes are not adopted by default (2026-11-27)
+- alt_routed_off (holiday-weekday factor for 27/28, borrowed from pooled 73/74) changes only 27/28
+  rows in test and no TT-CV number (27/28 have no history in any fold). Its mechanism is validated
+  only on 73/74. Rule: a change that CV cannot score is not part of the default/primary
+  submission. alt_routed stays the candidate; alt_routed_off may be offered to 05 as a variant and
+  is judged on 73/74 slices only. Revisit if warm-start validation for 27/28 becomes possible.
