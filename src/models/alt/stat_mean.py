@@ -6,14 +6,17 @@ Cells are shrunk from coarse to fine: pred = (sum_w*y + k*parent) / (sum_w + k).
 import numpy as np
 import pandas as pd
 
-CFG = dict(half_life=240.0, season_bonus=3.0, season_win=21, k=3.0, hol=True)
+CFG = dict(half_life=240.0, season_bonus=3.0, season_win=21, k=3.0, hol=True, regime=False)
+
+# organisers: trains 709/710 ran with fewer local cars Apr-Nov 2025 (occupancy denominator unchanged)
+REDUCED = ("2025-04-01", "2025-11-30")
 
 # coarse -> fine
 LEVELS = [
-    ["train_n"],
-    ["train_n", "dow"],
-    ["train_n", "seg", "dow"],
-    ["train_n", "seg", "dow", "hol"],
+    ["train_n", "reg"],
+    ["train_n", "reg", "dow"],
+    ["train_n", "reg", "seg", "dow"],
+    ["train_n", "reg", "seg", "dow", "hol"],
 ]
 
 
@@ -36,6 +39,10 @@ def _prep(df, cfg):
     d["dow"] = dt.dt.dayofweek.to_numpy()
     d["hol"] = _holiday_flag(dt).to_numpy() if cfg["hol"] else 0
     d["date"] = dt
+    d["reg"] = 0
+    if cfg.get("regime"):
+        m = df["train_n"].isin([709, 710]).to_numpy() & (dt >= REDUCED[0]).to_numpy() & (dt <= REDUCED[1]).to_numpy()
+        d["reg"] = m.astype(int)
     return d
 
 
