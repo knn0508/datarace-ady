@@ -2,7 +2,8 @@
 import numpy as np
 from .two_stage import TwoStage
 
-GENERAL = dict(hol_mult=False, half_life=150, k_shape=1, regime=True, damp=True, phi=0.95, alpha=0.5)
+OFFDAY = True
+GENERAL = dict(hol_mult=False, half_life=150, k_shape=1, regime=True, damp=True, phi=0.95, alpha=0.5, offday=OFFDAY)
 SPECIAL = dict(hol_mult=False, half_life=400, season_bonus=8, k_shape=1, regime=True, damp=False)
 SPECIAL_TRAINS = (709, 710)
 _G = _S = None
