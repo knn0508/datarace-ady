@@ -18,7 +18,12 @@ def _features(df, origin):
     Replaced by src.features.build_features once Agent 02 delivers it."""
     try:
         from src.features import build_features  # Agent 02
-        return build_features(df, origin).loc[df["id"]].reset_index(drop=True)
+        hist = getattr(_features, "hist", None)
+        if hist is not None:  # predict: history (<= origin) + rows to predict
+            df2 = pd.concat([hist, df[~df["id"].isin(hist["id"])]], ignore_index=True)
+        else:
+            df2 = df
+        return build_features(df2, origin).loc[df["id"]].reset_index(drop=True)
     except (ImportError, AttributeError):
         pass
     d = pd.to_datetime(df["trip_date"])
@@ -39,7 +44,9 @@ class LGBMModel:
     def fit(self, train_df, origin):
         train_df = train_df[pd.to_datetime(train_df["trip_date"]) <= pd.Timestamp(origin)]
         self.origin = origin
+        _features.hist = None
         X = _features(train_df, origin)
+        self.hist = train_df
         self.cats = [c for c in CATS if c in X.columns]
         for c in self.cats:
             X[c] = pd.Categorical(X[c].astype(str))
@@ -51,7 +58,11 @@ class LGBMModel:
         return self
 
     def predict(self, df):
-        X = _features(df, self.origin)[self.cols]
+        _features.hist = self.hist
+        try:
+            X = _features(df, self.origin)[self.cols]
+        finally:
+            _features.hist = None
         for c in self.cats:
             X[c] = pd.Categorical(X[c].astype(str), categories=self.levels[c])
         return np.maximum(self.m.predict(X), 0.0)

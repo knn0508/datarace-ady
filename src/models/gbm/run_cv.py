@@ -24,6 +24,6 @@ m = mod.LGBMModel().fit(df, cv.FINAL_ORIGIN)
 pd.DataFrame({"id": test["id"].values, "pred": m.predict(test)}).to_parquet(f"artifacts/test/{name}.parquet", index=False)
 sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
 cfg = hashlib.md5(repr(sorted(mod.PARAMS.items())).encode()).hexdigest()[:8]
-row = f"{name},{sha},{cfg},{scores['A']['all']:.4f},{scores['B']['all']:.4f},{scores['C']['all']:.4f},{s:.4f},fallback static+calendar features\n"
+row = f"{name},{sha},{cfg},{scores['A']['all']:.4f},{scores['B']['all']:.4f},{scores['C']['all']:.4f},{s:.4f},02 build_features v1\n"
 with open("experiments/registry.csv", "a") as fh:
     fh.write(row)
