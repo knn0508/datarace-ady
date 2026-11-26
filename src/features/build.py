@@ -122,16 +122,36 @@ def _last_year(d, hist):
     return f
 
 
+def _range_mean(d, hist, lo, hi):
+    """Per-train mean occupancy of hist rows with day in (lo, hi] (lo/hi: per-d-row day numbers)."""
+    day = lambda x: (x["trip_date"] - pd.Timestamp("2020-01-01")).dt.days.to_numpy()
+    B = 100000
+    hp = hist["train_n"].to_numpy().astype(np.int64) * B + day(hist)
+    o = np.argsort(hp, kind="stable")
+    hp = hp[o]
+    cs = np.concatenate([[0.0], np.cumsum(hist["occupancy"].to_numpy()[o])])
+    g = d["train_n"].to_numpy().astype(np.int64) * B
+    i0 = np.searchsorted(hp, g + lo, "right")
+    i1 = np.searchsorted(hp, g + hi, "right")
+    n = i1 - i0
+    return np.where(n > 0, (cs[i1] - cs[i0]) / np.maximum(n, 1), np.nan)
+
+
 def _yoy(d, hist, origin):
-    """Per-train YoY growth: last 56 days up to origin vs same window a year earlier."""
-    w = pd.Timedelta(days=56)
-    cur = hist[hist["trip_date"] > origin - w].groupby("train_n")["occupancy"].mean()
-    prev = hist[(hist["trip_date"] > origin - w - pd.Timedelta(days=364)) &
-                (hist["trip_date"] <= origin - pd.Timedelta(days=364))].groupby("train_n")["occupancy"].mean()
-    ratio = (cur / prev).clip(0.3, 3.0)
+    """Per-train recent level and YoY growth over a 56-day window.
+
+    Anchor = origin for rows after the origin; for history rows anchor = trip_date - WINDOW, so
+    the window never contains the row's own trip and is as stale as a val row's (~horizon).
+    """
+    W = 56
+    t = (d["trip_date"] - pd.Timestamp("2020-01-01")).dt.days.to_numpy()
+    o = (origin - pd.Timestamp("2020-01-01")).days
+    anchor = np.where(t > o, o, t - WINDOW)
+    cur = _range_mean(d, hist, anchor - W, anchor)
+    prev = _range_mean(d, hist, anchor - W - 364, anchor - 364)
     f = pd.DataFrame(index=d.index)
-    f["yoy_ratio"] = d["train_n"].map(ratio).to_numpy()
-    f["recent_level"] = d["train_n"].map(cur).to_numpy()
+    f["yoy_ratio"] = np.clip(cur / prev, 0.3, 3.0)
+    f["recent_level"] = cur
     return f
 
 

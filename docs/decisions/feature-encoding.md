@@ -13,6 +13,6 @@ K=5) from history only.
   <= origin. This holds for the final fit (origin 2026-02-28): test rows get full history, the
   training rows get leave-window-out.
 - Other features: last-year same day (364 d) and +-7 d window, YoY ratio / recent level (per train,
-  last 56 d up to origin; still contain own trip for in-window training rows - known, minor),
+  56-d window anchored at origin for val/test rows and at trip_date-60d for training rows, so no own-trip leak; yoy is mostly NaN in fold A because there is little history a year earlier),
   static columns, horizon, and Agent 01's date-only calendar (`cal_*`).
 - Test: `tests/test_features_leak.py` (post-origin targets perturbed -> features unchanged).
