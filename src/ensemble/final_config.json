@@ -20,10 +20,12 @@
   "w_alt_daytype": {
     "27": {
       "weekday": 0.9,
+      "weekday_offday": 0.6,
       "weekend": 0.3
     },
     "28": {
       "weekday": 0.9,
+      "weekday_offday": 0.6,
       "weekend": 0.3
     }
   }
