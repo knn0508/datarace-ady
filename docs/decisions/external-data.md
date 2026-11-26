@@ -8,3 +8,6 @@
 Risks: 2026 substituted days off and "(observed)" rules come from the library, not verified against the official cabinet decree; 2026 Eid dates are astronomical predictions (+-1 day). If the pinned library version post-dates 2026-03-01 and its 2026 data was edited after that date, this is a compliance risk: pin an older release if so.
 
 Verification (Agent 00, 2026-11-27): AZ holiday dates for 2024-2026 are identical between 0.91 and 0.109 (only 2 label texts differ), so the pin changes no feature. Release dates are the compliance evidence;.
+
+## Update (Agent 00 compliance)
+Pinned holidays==0.91 (released 2026-02-16) and convertdate==2.4.1 (2026-02-08), both pre-cutoff. Output identical to the versions used first; regenerate calendar only with these pins.
