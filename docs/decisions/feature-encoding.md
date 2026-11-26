@@ -16,3 +16,9 @@ K=5) from history only.
   last 56 d up to origin; still contain own trip for in-window training rows - known, minor),
   static columns, horizon, and Agent 01's date-only calendar (`cal_*`).
 - Test: `tests/test_features_leak.py` (post-origin targets perturbed -> features unchanged).
+
+## Tried and rejected: row-anchored recent_level / yoy_ratio (99a501c, reverted)
+Anchoring the 56-day window at trip_date-60d for training rows removed the own-trip overlap but
+lowered CV on every fold (lgbm A .1668->.1775, B .1109->.1240, C .1898->.2043, sum .1586->.1708).
+Val/test rows are unaffected either way (built from <=origin), so CV stays honest; the original
+origin-anchored construction is kept, with the minor own-trip overlap for in-window training rows.
