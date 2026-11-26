@@ -5,6 +5,8 @@ for rows to predict). Only rows with trip_date <= origin and a known occupancy a
 history. Rows with trip_date <= origin get leave-one-trip-out profile encodings so their own
 target never enters their features; rows after origin see the whole history.
 """
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -133,6 +135,16 @@ def _yoy(d, hist, origin):
     return f
 
 
+CAL_PATH = Path(__file__).resolve().parents[2] / "data" / "processed" / "calendar.parquet"
+CAL_DROP = ["date", "dow", "month", "day", "doy", "is_weekend", "holiday_name"]
+
+
+def _calendar(d):
+    """Agent 01's date-only calendar joined on trip_date (no test-batch information)."""
+    c = pd.read_parquet(CAL_PATH).drop(columns=CAL_DROP[1:]).set_index("date")
+    return c.reindex(d["trip_date"]).set_index(d.index).add_prefix("cal_")
+
+
 def build_features(df, origin):
     origin = pd.Timestamp(origin)
     d = df.copy()
@@ -150,7 +162,7 @@ def build_features(df, origin):
     feats = [_static(d), _profiles(d, hist, loo), _last_year(d, hist), _yoy(d, hist, origin)]
     f = pd.concat(feats, axis=1)
     f["horizon"] = (d["trip_date"] - origin).dt.days.clip(lower=0)
-    # TODO(01): join calendar features (holidays, transfers, school breaks) once loader merged
+    f = pd.concat([f, _calendar(d)], axis=1)
     return f
 
 
