@@ -7,6 +7,7 @@ import importlib
 name = sys.argv[1] if len(sys.argv) > 1 else "lgbm_v1"
 kind = sys.argv[2] if len(sys.argv) > 2 else "lgbm"   # lgbm | xgb | cat
 notes = sys.argv[3] if len(sys.argv) > 3 else "02 build_features leave-window-out + cal_*"
+notes = notes.replace(",", ";")
 mod = importlib.import_module(f"src.models.gbm.{kind}")
 Model = {"lgbm": "LGBMModel", "xgb": "XGBModel", "cat": "CatModel"}[kind]
 EXTRA = (71, 72, 73, 74, 735, 736)   # extra trains, train-only; EXCL_EXTRA=1 drops them from the FIT
