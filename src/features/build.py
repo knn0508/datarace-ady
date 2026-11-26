@@ -5,9 +5,12 @@ for rows to predict). Only rows with trip_date <= origin and a known occupancy a
 history. Rows with trip_date <= origin get leave-one-trip-out profile encodings so their own
 target never enters their features; rows after origin see the whole history.
 """
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
+WINDOW = 60           # days left out around a history row's date when encoding it
 K_SHRINK = 5.0          # empirical-Bayes prior strength (pseudo-observations)
 DAILY_START = pd.Timestamp("2024-06-14")   # daily service starts (weekend-only before)
 
@@ -46,6 +49,25 @@ def _static(d):
     return f
 
 
+def _window_sums(d, hist, keys):
+    """Sum/count of hist occupancy in the same group within +-WINDOW days of each d row's date."""
+    day = lambda x: (x["trip_date"] - pd.Timestamp("2020-01-01")).dt.days.to_numpy()
+    allk = pd.concat([hist[keys], d[keys]]).drop_duplicates()
+    allk["_g"] = np.arange(len(allk))
+    hg = hist[keys].merge(allk, on=keys, how="left")["_g"].to_numpy()
+    dg = d[keys].merge(allk, on=keys, how="left")["_g"].to_numpy()
+    B = 100000
+    hp = hg.astype(np.int64) * B + day(hist)
+    o = np.argsort(hp, kind="stable")
+    hp = hp[o]
+    y = hist["occupancy"].to_numpy()[o]
+    cs = np.concatenate([[0.0], np.cumsum(y)])
+    dp = dg.astype(np.int64) * B + day(d)
+    lo = np.searchsorted(hp, dp - WINDOW, "left")
+    hi = np.searchsorted(hp, dp + WINDOW, "right")
+    return cs[hi] - cs[lo], (hi - lo).astype(float)
+
+
 def _profiles(d, hist, loo):
     """Shrunk target encodings. loo: mask of rows in d that are history; their whole trip is left out."""
     out = {}
@@ -55,13 +77,12 @@ def _profiles(d, hist, loo):
         m = d[keys].merge(g, left_on=keys, right_index=True, how="left")
         s = m["sum"].fillna(0.0).to_numpy()
         c = m["count"].fillna(0.0).to_numpy()
-        # leave-one-TRIP-out: remove this row's whole trip (train_n, trip_date) from the group
-        tg = hist.groupby(keys + ["trip_date"])["occupancy"].agg(["sum", "count"])
-        tm = d[keys + ["trip_date"]].merge(tg, left_on=keys + ["trip_date"], right_index=True, how="left")
-        ts_ = tm["sum"].fillna(0.0).to_numpy()
-        tc_ = tm["count"].fillna(0.0).to_numpy()
-        s = s - np.where(loo, ts_, 0.0)
-        c = c - np.where(loo, tc_, 0.0)
+        # leave-window-out: for history rows drop all group rows within +-WINDOW days of the
+        # row's date (includes its own trip), so train features look like val features
+        # (nearest known day is ~horizon days away).
+        s_w, c_w = _window_sums(d, hist, keys)
+        s = s - np.where(loo, s_w, 0.0)
+        c = c - np.where(loo, c_w, 0.0)
         c = c.astype(float)
         out[name + "_n"] = c
         out[name + "_raw"] = np.where(c > 0, s / np.maximum(c, 1), np.nan)
@@ -114,6 +135,16 @@ def _yoy(d, hist, origin):
     return f
 
 
+CAL_PATH = Path(__file__).resolve().parents[2] / "data" / "processed" / "calendar.parquet"
+CAL_DROP = ["date", "dow", "month", "day", "doy", "is_weekend", "holiday_name"]
+
+
+def _calendar(d):
+    """Agent 01's date-only calendar joined on trip_date (no test-batch information)."""
+    c = pd.read_parquet(CAL_PATH).drop(columns=CAL_DROP[1:]).set_index("date")
+    return c.reindex(d["trip_date"]).set_index(d.index).add_prefix("cal_")
+
+
 def build_features(df, origin):
     origin = pd.Timestamp(origin)
     d = df.copy()
@@ -131,7 +162,7 @@ def build_features(df, origin):
     feats = [_static(d), _profiles(d, hist, loo), _last_year(d, hist), _yoy(d, hist, origin)]
     f = pd.concat(feats, axis=1)
     f["horizon"] = (d["trip_date"] - origin).dt.days.clip(lower=0)
-    # TODO(01): join calendar features (holidays, transfers, school breaks) once loader merged
+    f = pd.concat([f, _calendar(d)], axis=1)
     return f
 
 
