@@ -43,7 +43,7 @@ def test_build_features_scrambled_future_labels():
     pd.testing.assert_frame_equal(full.loc[cut.index], cut, check_dtype=False)
 
 
-@pytest.mark.parametrize("mod", ["stat_mean", "two_stage"])
+@pytest.mark.parametrize("mod", ["stat_mean", "two_stage", "routed"])
 def test_alt_models_ignore_future(mod):
     import importlib, os
     if not os.path.exists("data/raw/train.csv"):
