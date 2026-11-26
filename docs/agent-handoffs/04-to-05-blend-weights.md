@@ -11,7 +11,7 @@ TT CV (A, B, C, summary with A double):
 | per-group blend (below) | .1146 | .0781 | .1349 | .1106 |
 
 Per-group optimum w_alt (coarse 0.1 grid; curves are flat within +-.1-.2 of the optimum):
-- 731-734: .6 (group TT .0717 vs GBM .0811; alt better on A, B? and C: .0853/.0556/.0607 vs .0947/.0615/.0733)
+- 731-734: .6 (group TT .0717 vs GBM .0811; alt better on A, B, C: .0853/.0556/.0607 vs .0947/.0615/.0733)
 - 709/710: .6 (.2135 vs GBM .2322; alt better on A, B, worse on C)
 - 27/28: CV says 0.0, but DO NOT trust it: fold C is the only fold with these trains and there alt has no history (cold start,
   err .458 vs GBM .269). In the final fit alt has 48 trips of history. Use a neutral ~.3-.5 or the GBM-heavy global .4; not 0.
