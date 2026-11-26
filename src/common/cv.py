@@ -60,3 +60,16 @@ def fold_scores_tt(val, pred, fold, **kw):
     """Same as fold_scores but restricted to validation rows of trains present in the test."""
     m = val["train_n"].isin(TEST_TRAINS).to_numpy()
     return fold_scores(val[m], pd.Series(pred).to_numpy()[m], fold, **kw)
+
+
+# Diagnostic pseudo-fold for the Ganja-Qabala trains 27/28 (~30% of test trips) which have no
+# history in A/B/C. Not part of summary(); report it separately. Same no-look-ahead rule.
+PSEUDO_27_28 = dict(origin="2026-01-31", val_start="2026-02-01", val_end="2026-02-28", trains=(27, 28))
+
+
+def split_27_28(df, date_col="trip_date"):
+    """(train, val): train = all rows <= origin; val = Feb 2026 rows of trains 27/28."""
+    p = PSEUDO_27_28
+    d = pd.to_datetime(df[date_col])
+    val = df[(d >= p["val_start"]) & (d <= p["val_end"]) & df["train_n"].isin(p["trains"])]
+    return df[d <= pd.Timestamp(p["origin"])], val
