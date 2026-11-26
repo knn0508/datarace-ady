@@ -22,6 +22,8 @@ LEVELS = [
     ("tsm", ["train_n", "segment_order", "month"]),
     ("tsdm", ["train_n", "segment_order", "dow", "month"]),
     ("td", ["train_n", "dow"]),
+    # holiday-type profile (CV TT .1174 -> .1136); a pooled station-pair profile hurt and was dropped
+    ("tsh", ["train_n", "segment_order", "is_holiday", "is_offday"]),
 ]
 
 
@@ -98,6 +100,7 @@ def _profiles(d, hist, loo):
         if name == "ts":
             parent = f["ts_mean"]
     f["tsdm_mean"] = (f["tsdm_s"] + K_SHRINK * f["tsd_mean"]) / (f["tsdm_c"] + K_SHRINK)
+    f["tsh_mean"] = (f["tsh_s"] + K_SHRINK * f["ts_mean"]) / (f["tsh_c"] + K_SHRINK)
     f["td_mean"] = (f["td_s"] + K_SHRINK * gmean) / (f["td_c"] + K_SHRINK)
     keep = [c for c in f.columns if c.endswith("_mean") or c.endswith("_n")]
     return f[keep]
@@ -160,6 +163,8 @@ def build_features(df, origin, dep=True):
     d["dow"] = d["trip_date"].dt.dayofweek
     d["month"] = d["trip_date"].dt.month
     d = d.set_index("id", drop=False)
+    cal = _calendar(d)
+    d["is_holiday"], d["is_offday"] = cal["cal_is_holiday"].to_numpy(), cal["cal_is_offday"].to_numpy()
     hist = d[d["occupancy"].notna()]
     d["_y"] = d["occupancy"].fillna(0.0)
     loo = (d["occupancy"].notna()).to_numpy()
