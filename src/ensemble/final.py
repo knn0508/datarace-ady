@@ -21,6 +21,11 @@ def main(out):
     X = X.reindex(t.index)
     assert X.notna().all().all(), "missing test predictions"
     w = t.train_n.map(lambda x: cfg["w_alt_by_train"].get(str(x), cfg["w_alt_default"])).to_numpy()
+    dow = pd.to_datetime(pd.read_csv(ROOT / "data/raw/test.csv", usecols=["id", "trip_date"])
+                         .set_index("id").trip_date).dt.day_of_week.reindex(t.index).to_numpy()
+    for tn, dt in cfg.get("w_alt_daytype", {}).items():  # Mon-Fri incl. holiday weekdays / Sat-Sun
+        m = (t.train_n == int(tn)).to_numpy()
+        w = np.where(m & (dow < 5), dt["weekday"], np.where(m & (dow >= 5), dt["weekend"], w))
     p = (1 - w) * X[cfg["base_models"]].mean(axis=1).to_numpy() + w * X[cfg["alt_model"]].to_numpy()
     p = pd.Series(np.maximum(p, 0.0), index=t.index).reindex(sub["id"])  # clip >= 0 only
     assert p.notna().all() and len(p) == len(sub)
