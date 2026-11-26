@@ -12,6 +12,11 @@ Model = {"lgbm": "LGBMModel", "xgb": "XGBModel", "cat": "CatModel"}[kind]
 EXTRA = (71, 72, 73, 74, 735, 736)   # extra trains, train-only; EXCL_EXTRA=1 drops them from the FIT
 excl = os.environ.get("EXCL_EXTRA") == "1"
 fitf = (lambda d: d[~d["train_n"].isin(EXTRA)]) if excl else (lambda d: d)
+from src.models.gbm import lgbm as _l
+_l.DEP = os.environ.get("DEP", "1") == "1"   # DEP=0 -> *_nodep variant (no dep_hour)
+if os.environ.get("TUNED") == "1":   # use Optuna best params (src/models/gbm/best_<kind>.json)
+    import json
+    mod.PARAMS.update(json.load(open(f"src/models/gbm/best_{kind}.json")))
 df = pd.read_csv("data/raw/train.csv")
 test = pd.read_csv("data/raw/test.csv")
 oof, scores, tt = [], {}, {}

@@ -10,13 +10,14 @@ PARAMS = dict(objective="regression", learning_rate=0.03, num_leaves=31, min_chi
               feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0,
               n_estimators=600, deterministic=True, force_row_wise=True, num_threads=2,
               random_state=SEED, verbose=-1)
+DEP = True  # False => *_nodep variant: build_features(..., dep=False)
 _CACHE = {}  # per-process feature cache (features depend only on df ids, origin, history)
 DROP = []  # feature names to exclude (ablations)
 CATS = ["route", "direction", "from_station_id", "to_station_id", "train_n"]
 
 
 def _features(df, origin):
-    key = (str(origin), len(df), int(pd.util.hash_pandas_object(df['id']).sum() % (1 << 62)),
+    key = (DEP, str(origin), len(df), int(pd.util.hash_pandas_object(df['id']).sum() % (1 << 62)),
            None if getattr(_features, 'hist', None) is None else len(_features.hist))
     if key not in _CACHE:
         _CACHE[key] = _features_raw(df, origin)
@@ -33,7 +34,8 @@ def _features_raw(df, origin):
             df2 = pd.concat([hist, df[~df["id"].isin(hist["id"])]], ignore_index=True)
         else:
             df2 = df
-        return build_features(df2, origin).loc[df["id"]].reset_index(drop=True)
+        kw = {} if DEP else {"dep": False}
+        return build_features(df2, origin, **kw).loc[df["id"]].reset_index(drop=True)
     except (ImportError, AttributeError):
         pass
     d = pd.to_datetime(df["trip_date"])

@@ -1,4 +1,4 @@
-"""Optuna tuning for LightGBM, time-boxed, seeded; objective = CV summary (A double). No LB use.
+"""Optuna tuning for LightGBM, time-boxed, seeded; objective = test-trains-only CV summary (A double). No LB use.
 Usage: python -m src.models.gbm.tune [minutes]"""
 import sys, json
 import optuna, pandas as pd
@@ -21,7 +21,7 @@ def objective(trial):
     sc = {}
     for k, f in cv.FOLDS.items():
         tr, va = cv.split(df, k)
-        sc[k] = cv.fold_scores(va, lgbm.LGBMModel().fit(tr, f["origin"]).predict(va), k)
+        sc[k] = cv.fold_scores_tt(va, lgbm.LGBMModel().fit(tr, f["origin"]).predict(va), k)
     return cv.summary(sc)
 
 
