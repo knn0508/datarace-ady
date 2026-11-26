@@ -73,3 +73,9 @@ Weekday/weekend comes from trip_date only (no batch information).
 
 Public LB context (2026-11-27, user report): leader ~0.05, ours 0.14860 (before the 27/28 day-type weights).
 Public LB 0.13987 for the blend with tsh_mean + re-tuned LGBM + 27/28 day-type weights (was 0.14860 before; expected from CV ~.12). Information only.
+
+## Amendment: 27/28 holiday weekdays (2026-11-27, after 02's review)
+Holiday weekdays (calendar is_offday on Mon-Fri) are 28 of the 244 27/28 test trips. Only 2 such trips
+exist in history (mean .209, between weekday .09 and off-day .45); blending at the plain-weekday weight
+(.9) gives .146, at the weekend weight (.3) .428. Judgement: w_alt = 0.6 for 27/28 on Mon-Fri off-days
+(midpoint), 0.9 plain weekdays, 0.3 Sat/Sun. Label-free (calendar only). Exposure ~.005 wRMSE.
