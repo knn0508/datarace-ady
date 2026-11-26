@@ -62,3 +62,11 @@ Candidate blend (nodep GBMs + alt_routed_v2, tsh not yet in that file version) s
 (2026-03-01..04-15). CV expectation for that window (test trains, near horizon) was ~0.12;
 27/28 (~30% of test trips) and the 709/710 regime assumption are the unvalidated parts.
 Models are still selected by CV, not by this number.
+
+## Decision: day-type blend weights for trains 27/28 (2026-11-27)
+Evidence (04, 02, pre-origin only): GBMs predict 27/28 weekdays at ~.19-.35 against history .089 and
+pseudo-fold actual .069; alt_routed_v2 predicts ~.09. Pseudo-fold wRMSE for 27/28: uniform w_alt .5
+-> .2549, weekday w_alt 1.0 + weekend .3 -> .2126; weekday curve is monotone, weekend optimum
+0-.3. Adopted (hedged, not at the edge): w_alt = 0.9 Mon-Fri incl. holiday weekdays, 0.3 Sat/Sun for
+27/28; all other trains unchanged. Small sample (280 rows) but a large, history-consistent gap.
+Weekday/weekend comes from trip_date only (no batch information).
