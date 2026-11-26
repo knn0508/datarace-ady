@@ -17,3 +17,11 @@
   is consistent with normal stock. Decision: reduced_stock flag = 1 for 2025-04-01..2025-11-30
   only, 0 otherwise INCLUDING the test months. Nothing about Mar-Jun 2026 stock may be assumed
   from outside the data.
+
+## Decision: raw dep_hour is NOT a feature (2026-11-27)
+- `departure_time` is derived from the last sold ticket, so in train it moves with demand
+  (train 731: corr(trip dep time, trip mean occupancy) = +0.47). In test it is constant per train.
+  CV rewards it (TT sum .1199 -> .1160) only because validation rows carry the same target-derived
+  value; at test time that signal is absent. This is a target proxy, not a legitimate feature.
+- Use `dep_hour_mode` (per-train mode, same in train and test) only. Extra trains stay in the fit
+  (excluding them: TT sum .1303 vs .1199).
