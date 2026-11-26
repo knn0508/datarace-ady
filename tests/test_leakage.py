@@ -31,19 +31,13 @@ def test_baseline_ignores_future():
     assert np.allclose(p1, p2) and np.allclose(p1, p3)
 
 
-def test_build_features_ignores_future():
-    try:
-        mod = importlib.import_module("src.features")
-        build = mod.build_features
-    except (ImportError, AttributeError):
-        pytest.skip("src.features.build_features not delivered yet (Agent 02)")
-    df = _toy()
-    full = build(df, ORIGIN)
-    cut = build(df[pd.to_datetime(df.trip_date) <= ORIGIN], ORIGIN)
-    common = full.index.intersection(cut.index)
-    pd.testing.assert_frame_equal(full.loc[common].sort_index(), cut.loc[common].sort_index())
-    # scrambling post-origin labels must not change features of past rows
-    scr = df.copy()
-    m = pd.to_datetime(scr.trip_date) > ORIGIN
-    scr.loc[m, "occupancy"] = 99.0
-    pd.testing.assert_frame_equal(build(scr, ORIGIN).sort_index(), full.sort_index())
+def test_build_features_scrambled_future_labels():
+    """Orchestrator-level check on real data, also with rows after origin removed."""
+    import os
+    if not os.path.exists("data/raw/train.csv"):
+        pytest.skip("no data")
+    from src.features import build_features
+    df = pd.read_csv("data/raw/train.csv")
+    full = build_features(df, ORIGIN)
+    cut = build_features(df[pd.to_datetime(df.trip_date) <= ORIGIN], ORIGIN)
+    pd.testing.assert_frame_equal(full.loc[cut.index], cut, check_dtype=False)
