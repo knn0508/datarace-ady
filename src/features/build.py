@@ -47,7 +47,7 @@ def _static(d):
 
 
 def _profiles(d, hist, loo):
-    """Shrunk target encodings. loo: boolean mask of rows in d that are themselves history."""
+    """Shrunk target encodings. loo: mask of rows in d that are history; their whole trip is left out."""
     out = {}
     gmean = hist["occupancy"].mean()
     for name, keys in LEVELS:
@@ -55,9 +55,14 @@ def _profiles(d, hist, loo):
         m = d[keys].merge(g, left_on=keys, right_index=True, how="left")
         s = m["sum"].fillna(0.0).to_numpy()
         c = m["count"].fillna(0.0).to_numpy()
-        if loo.any():
-            s = np.where(loo, s - d["_y"].to_numpy(), s)
-            c = np.where(loo, c - 1, c)
+        # leave-one-TRIP-out: remove this row's whole trip (train_n, trip_date) from the group
+        tg = hist.groupby(keys + ["trip_date"])["occupancy"].agg(["sum", "count"])
+        tm = d[keys + ["trip_date"]].merge(tg, left_on=keys + ["trip_date"], right_index=True, how="left")
+        ts_ = tm["sum"].fillna(0.0).to_numpy()
+        tc_ = tm["count"].fillna(0.0).to_numpy()
+        s = s - np.where(loo, ts_, 0.0)
+        c = c - np.where(loo, tc_, 0.0)
+        c = c.astype(float)
         out[name + "_n"] = c
         out[name + "_raw"] = np.where(c > 0, s / np.maximum(c, 1), np.nan)
         out[name + "_s"], out[name + "_c"] = s, c
