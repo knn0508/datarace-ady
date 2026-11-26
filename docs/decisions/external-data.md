@@ -11,3 +11,5 @@ Verification (Agent 00, 2026-11-27): AZ holiday dates for 2024-2026 are identica
 
 ## Update (Agent 00 compliance)
 Pinned holidays==0.91 (released 2026-02-16) and convertdate==2.4.1 (2026-02-08), both pre-cutoff. Output identical to the versions used first; regenerate calendar only with these pins.
+
+CORRECTION (Agent 00, 2026-11-27): the first calendar.parquet was built with holidays 0.109 and differed from the pinned build on 2025-03-10, 03-27, 03-28, 04-01 (is_dayoff_transfer, is_workday_on_weekend, is_eid_fitr; labels for the substituted days differ between versions). calendar.parquet was regenerated with holidays==0.91 / convertdate==2.4.1; tests/test_data.py now fails if the parquet and the pinned build disagree. Models trained before this must be re-run (fold A validation covers March 2025).
