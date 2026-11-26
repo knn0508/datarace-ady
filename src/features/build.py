@@ -11,7 +11,6 @@ import numpy as np
 import pandas as pd
 
 WINDOW = 60           # days left out around a history row's date when encoding it
-DROP_DEP_HOUR = True   # Agent 00 decision: no raw dep_hour (see docs/decisions/cv-and-targets.md)
 REDUCED_START, REDUCED_END = pd.Timestamp("2025-04-01"), pd.Timestamp("2025-11-30")
 K_SHRINK = 5.0          # empirical-Bayes prior strength (pseudo-observations)
 DAILY_START = pd.Timestamp("2024-06-14")   # daily service starts (weekend-only before)
@@ -149,7 +148,8 @@ def _calendar(d):
     return c.reindex(d["trip_date"]).set_index(d.index).add_prefix("cal_")
 
 
-def build_features(df, origin):
+def build_features(df, origin, dep=True):
+    """dep=False drops the timetable-era columns (dep_hour, dep_hour_last): the *_nodep variant."""
     origin = pd.Timestamp(origin)
     d = df.copy()
     d["trip_date"] = pd.to_datetime(d["trip_date"])
@@ -171,8 +171,10 @@ def build_features(df, origin):
     mode = hist.assign(h=f.loc[hist.index, "dep_hour"].round(2)).groupby("train_n")["h"].agg(
         lambda x: x.mode().iloc[0])
     f["dep_hour_mode"] = d["train_n"].map(mode).fillna(f["dep_hour"]).to_numpy()
-    if DROP_DEP_HOUR:
-        f = f.drop(columns="dep_hour")
+    last = hist.assign(h=f.loc[hist.index, "dep_hour"]).sort_values("trip_date").groupby("train_n")["h"].last()
+    f["dep_hour_last"] = d["train_n"].map(last).fillna(f["dep_hour"]).to_numpy()
+    if not dep:
+        f = f.drop(columns=["dep_hour", "dep_hour_last"])
     return f
 
 
