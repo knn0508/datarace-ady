@@ -1,0 +1,66 @@
+"""LightGBM v1. Interface: fit(train_df, origin) / predict(df). Seeds + threads fixed."""
+import numpy as np
+import pandas as pd
+import lightgbm as lgb
+
+from src.common.metric import sample_weight
+
+SEED = 42
+PARAMS = dict(objective="regression", learning_rate=0.03, num_leaves=31, min_child_samples=40,
+              feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0,
+              n_estimators=600, deterministic=True, force_row_wise=True, num_threads=2,
+              random_state=SEED, verbose=-1)
+CATS = ["route", "direction", "from_station_id", "to_station_id", "train_n"]
+
+
+def _features(df, origin):
+    """Fallback features: static + calendar only (no target use => no look-ahead).
+    Replaced by src.features.build_features once Agent 02 delivers it."""
+    try:
+        from src.features import build_features  # Agent 02
+        return build_features(df, origin).loc[df["id"]].reset_index(drop=True)
+    except (ImportError, AttributeError):
+        pass
+    d = pd.to_datetime(df["trip_date"])
+    X = pd.DataFrame(index=range(len(df)))
+    X["dow"], X["month"], X["doy"] = d.dt.dayofweek.values, d.dt.month.values, d.dt.dayofyear.values
+    X["dom"], X["woy"] = d.dt.day.values, d.dt.isocalendar().week.astype(int).values
+    X["t"] = (d - pd.Timestamp("2024-01-01")).dt.days.values
+    X["hour"] = pd.to_datetime(df["departure_time"], format="%H:%M").dt.hour.values
+    for c in ["segment_order", "n_segments", "capacity"]:
+        X[c] = df[c].values
+    X["seg_frac"] = df["segment_order"].values / df["n_segments"].values
+    for c in CATS:
+        X[c] = df[c].values
+    return X
+
+
+class LGBMModel:
+    def fit(self, train_df, origin):
+        train_df = train_df[pd.to_datetime(train_df["trip_date"]) <= pd.Timestamp(origin)]
+        self.origin = origin
+        X = _features(train_df, origin)
+        self.cats = [c for c in CATS if c in X.columns]
+        for c in self.cats:
+            X[c] = pd.Categorical(X[c].astype(str))
+        self.levels = {c: X[c].cat.categories for c in self.cats}
+        self.cols = list(X.columns)
+        self.m = lgb.LGBMRegressor(**PARAMS)
+        self.m.fit(X, train_df["occupancy"].values,
+                   sample_weight=sample_weight(train_df["n_segments"]), categorical_feature=self.cats)
+        return self
+
+    def predict(self, df):
+        X = _features(df, self.origin)[self.cols]
+        for c in self.cats:
+            X[c] = pd.Categorical(X[c].astype(str), categories=self.levels[c])
+        return np.maximum(self.m.predict(X), 0.0)
+
+
+_model = None
+def fit(train_df, origin):
+    global _model
+    _model = LGBMModel().fit(train_df, origin)
+    return _model
+def predict(df):
+    return _model.predict(df)
