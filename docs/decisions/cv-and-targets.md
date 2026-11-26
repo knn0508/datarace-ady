@@ -36,3 +36,9 @@
   only on 73/74. Rule: a change that CV cannot score is not part of the default/primary
   submission. alt_routed stays the candidate; alt_routed_off may be offered to 05 as a variant and
   is judged on 73/74 slices only. Revisit if warm-start validation for 27/28 becomes possible.
+
+## Diagnostic pseudo-fold for trains 27/28 (2026-11-27)
+27/28 are ~30% of test trips but have no history in A/B/C. `cv.split_27_28`: origin 2026-01-31,
+validate Feb 2026 on 27/28 only (4 weeks, small and noisy). Reported separately, NOT in summary().
+Use it to sanity-check blend weights for 27/28 (all models scored on the same split); never to
+tune finely.
