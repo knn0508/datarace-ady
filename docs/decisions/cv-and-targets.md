@@ -42,3 +42,10 @@
 validate Feb 2026 on 27/28 only (4 weeks, small and noisy). Reported separately, NOT in summary().
 Use it to sanity-check blend weights for 27/28 (all models scored on the same split); never to
 tune finely.
+
+## Decision: tsh_mean (holiday-type profile) not adopted before the freeze (2026-11-27)
+Trial of agent/02 tsh_mean through the whole pipeline (make all, untuned params for GBMs):
+blend CV all .1590 -> .1576, TT .1180 -> .1172 (A .1180->.1166, B .0751 same, C .1609->.1604).
+After 03's tuned single-model check the gain is -.0009 TT (B, C worse). Within noise, touches every
+model; main stays on the verified features. Revisit only if there is slack before the freeze and 03
+re-tunes (15 min) and the gain on fold A holds.
