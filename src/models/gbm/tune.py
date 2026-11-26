@@ -28,4 +28,4 @@ def objective(trial):
 study = optuna.create_study(direction="minimize", sampler=optuna.samplers.TPESampler(seed=42))
 study.optimize(objective, timeout=minutes * 60)
 print(study.best_value, json.dumps(study.best_params))
-json.dump(study.best_params, open("configs/gbm_lgbm_best.json", "w"), indent=1)
+json.dump(study.best_params, open("src/models/gbm/best_lgbm.json", "w"), indent=1)
