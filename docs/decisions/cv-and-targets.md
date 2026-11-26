@@ -6,3 +6,14 @@
 - Baseline (src/common/baseline.py): weighted historical mean per train_n x segment_order x dow.
   CV: A 0.1841, B 0.1539, C 0.2579, summary 0.1950. Every other model must beat this.
 - Leakage: tests/test_leakage.py checks fit/features ignore rows and labels after the origin.
+
+## Update 2026-11-27: selection on test trains; 709/710 regime
+- Test contains only trains 27, 28, 709, 710, 731-734. Selection metric = CV restricted to these
+  trains (`cv.fold_scores_tt`, `cv.TEST_TRAINS`; scoring filter only, never a fit input). Registry
+  keeps the all-trains numbers, the notes column carries the test-trains-only summary.
+- Down-weighting/excluding extra trains (71-74, 735, 736) in the fit is allowed as an experiment.
+- 709/710 regime: the organiser note (reduced local cars Apr-Nov 2025) is the only regime
+  information known before 2026-03-01. Data after Nov 2025 (occ ~.37-.7, rising in Jan-Feb 2026)
+  is consistent with normal stock. Decision: reduced_stock flag = 1 for 2025-04-01..2025-11-30
+  only, 0 otherwise INCLUDING the test months. Nothing about Mar-Jun 2026 stock may be assumed
+  from outside the data.
