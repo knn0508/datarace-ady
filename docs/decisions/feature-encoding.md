@@ -22,3 +22,9 @@ Anchoring the 56-day window at trip_date-60d for training rows removed the own-t
 lowered CV on every fold (lgbm A .1668->.1775, B .1109->.1240, C .1898->.2043, sum .1586->.1708).
 Val/test rows are unaffected either way (built from <=origin), so CV stays honest; the original
 origin-anchored construction is kept, with the minor own-trip overlap for in-window training rows.
+
+## Holiday-type profile (added) and pooled station profile (rejected)
+Default LGBM params, test-trains-only CV (A/B/C -> summary): baseline .1253/.0861/.1328 -> .1174;
++ tsh (train x segment x is_holiday x is_offday, shrunk to ts_mean) .1220/.0859/.1246 -> .1136 (kept);
++ sto (pooled from/to station x is_offday) .1347/.1004/.1359 -> .1264 (rejected, cold-start idea
+for 27/28 did not pay off); tsh+sto together .1341/.0824/.1352 -> .1215.
