@@ -9,6 +9,6 @@ xgboost
 catboost
 optuna
 pyyaml
-holidays
-convertdate
+holidays==0.91
+convertdate==2.4.1
 pytest
