@@ -10,6 +10,7 @@ PARAMS = dict(objective="regression", learning_rate=0.03, num_leaves=31, min_chi
               feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0,
               n_estimators=600, deterministic=True, force_row_wise=True, num_threads=2,
               random_state=SEED, verbose=-1)
+DROP = []  # feature names to exclude (ablations)
 CATS = ["route", "direction", "from_station_id", "to_station_id", "train_n"]
 
 
@@ -51,6 +52,7 @@ class LGBMModel:
         for c in self.cats:
             X[c] = pd.Categorical(X[c].astype(str))
         self.levels = {c: X[c].cat.categories for c in self.cats}
+        X = X.drop(columns=[c for c in DROP if c in X.columns])
         self.cols = list(X.columns)
         self.m = lgb.LGBMRegressor(**PARAMS)
         self.m.fit(X, train_df["occupancy"].values,
