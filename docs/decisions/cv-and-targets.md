@@ -17,3 +17,28 @@
   is consistent with normal stock. Decision: reduced_stock flag = 1 for 2025-04-01..2025-11-30
   only, 0 otherwise INCLUDING the test months. Nothing about Mar-Jun 2026 stock may be assumed
   from outside the data.
+
+## Decision: raw dep_hour is allowed (REVERSES the earlier same-day entry, 2026-11-27)
+- I first called departure_time a target proxy (corr +.47 for train 731). That was wrong: checked
+  per train, it is a piecewise-constant timetable era (731: 16:20 2025-06-15..08-31, 16:17 from
+  2025-09-01; 709: 19:00 throughout; 27: 10:10 throughout). The correlation was era/time
+  confounding, not per-trip target information. In test every row carries the latest era.
+- CV supports it (TT sum .1199 -> .1160), the value is the same kind in train/val/test, so keep
+  `dep_hour` and `dep_hour_last`/`dep_hour_mode`.
+- Caveat (02): era-linked effects (e.g. summer timetables) cannot fire in test, since all test
+  rows are the latest era; do not add features that rely on era changes inside the test window.
+  Robust variant for the final blend: a model without raw dep_hour (agree with 05).
+- Extra trains stay in the fit (excluding them: TT sum .1303 vs .1199).
+
+## Decision: unvalidated model changes are not adopted by default (2026-11-27)
+- alt_routed_off (holiday-weekday factor for 27/28, borrowed from pooled 73/74) changes only 27/28
+  rows in test and no TT-CV number (27/28 have no history in any fold). Its mechanism is validated
+  only on 73/74. Rule: a change that CV cannot score is not part of the default/primary
+  submission. alt_routed stays the candidate; alt_routed_off may be offered to 05 as a variant and
+  is judged on 73/74 slices only. Revisit if warm-start validation for 27/28 becomes possible.
+
+## Diagnostic pseudo-fold for trains 27/28 (2026-11-27)
+27/28 are ~30% of test trips but have no history in A/B/C. `cv.split_27_28`: origin 2026-01-31,
+validate Feb 2026 on 27/28 only (4 weeks, small and noisy). Reported separately, NOT in summary().
+Use it to sanity-check blend weights for 27/28 (all models scored on the same split); never to
+tune finely.
