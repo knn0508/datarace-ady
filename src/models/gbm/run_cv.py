@@ -17,7 +17,7 @@ from src.models.gbm import lgbm as _l
 _l.DEP = os.environ.get("DEP", "1") == "1"   # DEP=0 -> *_nodep variant (no dep_hour)
 if os.environ.get("TUNED") == "1":   # use Optuna best params (src/models/gbm/best_<kind>.json)
     import json
-    mod.PARAMS.update(json.load(open(f"src/models/gbm/best_{kind}.json")))
+    mod.PARAMS.update(json.load(open(os.environ.get("TUNED_FILE", f"src/models/gbm/best_{kind}.json"))))
 SEEDS = [42, 7, 123, 2024, 99][:int(os.environ.get("SEEDS", "1"))]   # predictions averaged over seeds
 SEEDKEY = "random_seed" if kind == "cat" else "random_state"
 
