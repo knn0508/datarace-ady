@@ -10,11 +10,20 @@ PARAMS = dict(objective="regression", learning_rate=0.03, num_leaves=31, min_chi
               feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0,
               n_estimators=600, deterministic=True, force_row_wise=True, num_threads=2,
               random_state=SEED, verbose=-1)
+_CACHE = {}  # per-process feature cache (features depend only on df ids, origin, history)
 DROP = []  # feature names to exclude (ablations)
 CATS = ["route", "direction", "from_station_id", "to_station_id", "train_n"]
 
 
 def _features(df, origin):
+    key = (str(origin), len(df), int(pd.util.hash_pandas_object(df['id']).sum() % (1 << 62)),
+           None if getattr(_features, 'hist', None) is None else len(_features.hist))
+    if key not in _CACHE:
+        _CACHE[key] = _features_raw(df, origin)
+    return _CACHE[key].copy()
+
+
+def _features_raw(df, origin):
     """Fallback features: static + calendar only (no target use => no look-ahead).
     Replaced by src.features.build_features once Agent 02 delivers it."""
     try:
@@ -41,7 +50,7 @@ def _features(df, origin):
     return X
 
 
-class LGBMModel:
+class GBMBase:
     def fit(self, train_df, origin):
         train_df = train_df[pd.to_datetime(train_df["trip_date"]) <= pd.Timestamp(origin)]
         self.origin = origin
@@ -54,9 +63,7 @@ class LGBMModel:
         self.levels = {c: X[c].cat.categories for c in self.cats}
         X = X.drop(columns=[c for c in DROP if c in X.columns])
         self.cols = list(X.columns)
-        self.m = lgb.LGBMRegressor(**PARAMS)
-        self.m.fit(X, train_df["occupancy"].values,
-                   sample_weight=sample_weight(train_df["n_segments"]), categorical_feature=self.cats)
+        self._fit_model(X, train_df["occupancy"].values, sample_weight(train_df["n_segments"]))
         return self
 
     def predict(self, df):
@@ -67,7 +74,16 @@ class LGBMModel:
             _features.hist = None
         for c in self.cats:
             X[c] = pd.Categorical(X[c].astype(str), categories=self.levels[c])
-        return np.maximum(self.m.predict(X), 0.0)
+        return np.maximum(self._predict_model(X), 0.0)
+
+
+class LGBMModel(GBMBase):
+    def _fit_model(self, X, y, w):
+        self.m = lgb.LGBMRegressor(**PARAMS)
+        self.m.fit(X, y, sample_weight=w, categorical_feature=self.cats)
+
+    def _predict_model(self, X):
+        return self.m.predict(X)
 
 
 _model = None
