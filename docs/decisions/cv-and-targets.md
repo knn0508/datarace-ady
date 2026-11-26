@@ -56,3 +56,9 @@ the full pipeline (make all, params best_lgbm_tsh.json) gives blend CV all .1590
 TT .1180 -> .1161, better in every fold (A .1180->.1157, B .0751->.0740, C .1609->.1591).
 Rerun is bit-identical (seedcheck). tsh_mean is a label-free calendar x history profile built by
 the same leave-window-out machinery.
+
+## Public leaderboard datapoint (2026-11-27, information only, not a selection criterion)
+Candidate blend (nodep GBMs + alt_routed_v2, tsh not yet in that file version) scored 0.14860 on the public LB
+(2026-03-01..04-15). CV expectation for that window (test trains, near horizon) was ~0.12;
+27/28 (~30% of test trips) and the 709/710 regime assumption are the unvalidated parts.
+Models are still selected by CV, not by this number.
