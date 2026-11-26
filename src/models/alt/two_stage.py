@@ -9,7 +9,8 @@ import pandas as pd
 
 from .stat_mean import StatMean, _holiday_flag
 
-CFG = dict(half_life=240.0, season_bonus=3.0, k=3.0, k_shape=5.0, shape_hl=365.0, hol_mult=True, hol_k=30.0)
+CFG = dict(half_life=240.0, season_bonus=3.0, k=3.0, k_shape=5.0, shape_hl=365.0, hol_mult=True, hol_k=30.0, regime=False,
+           damp=False, hl_long=720.0, hl_short=45.0, alpha=1.0, phi=0.8)
 
 
 def _trips(df):
@@ -32,7 +33,12 @@ class TwoStage:
         df = train_df[pd.to_datetime(train_df["trip_date"]) <= o].copy()
         self.o = o
         tr = _trips(df)
-        self.lvl = StatMean(half_life=c["half_life"], season_bonus=c["season_bonus"], k=c["k"], hol=False).fit(tr, origin)
+        self.lvl = StatMean(half_life=c["half_life"], season_bonus=c["season_bonus"], k=c["k"], hol=False, regime=c["regime"]).fit(tr, origin)
+        self.lvl_s = self.lvl_l = None
+        if c["damp"]:
+            kw = dict(season_bonus=c["season_bonus"], k=c["k"], hol=False, regime=c["regime"])
+            self.lvl_s = StatMean(half_life=c["hl_short"], **kw).fit(tr, origin)
+            self.lvl_l = StatMean(half_life=c["hl_long"], **kw).fit(tr, origin)
         # pooled holiday multiplier from in-sample trip ratios
         self.hm = {0: 1.0, 1: 1.0, 2: 1.0}
         if c["hol_mult"]:
@@ -63,6 +69,10 @@ class TwoStage:
         c = self.cfg
         q = _qtrips(df)
         q["lvl"] = self.lvl.predict(q)
+        if c["damp"]:
+            h = (pd.to_datetime(q["trip_date"]) - self.o).dt.days.clip(lower=0).to_numpy()
+            ls, ll = self.lvl_s.predict(q), self.lvl_l.predict(q)
+            q["lvl"] = ll + c["alpha"] * c["phi"] ** (h / 30.0) * (ls - ll)
         dt = pd.to_datetime(q["trip_date"])
         hf = _holiday_flag(dt).to_numpy()
         q["lvl"] = q["lvl"].to_numpy() * np.array([self.hm[h] for h in hf])
