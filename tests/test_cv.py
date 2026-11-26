@@ -9,3 +9,12 @@ def test_no_overlap_and_no_future_in_train():
         assert pd.to_datetime(tr["trip_date"]).max() <= pd.Timestamp(f["origin"])
         assert pd.to_datetime(va["trip_date"]).min() > pd.Timestamp(f["origin"])
         assert len(tr) and len(va)
+
+
+def test_fold_scores_tt_filters_extra_trains():
+    import numpy as np
+    from src.common import cv
+    v = pd.DataFrame({"train_n": [709, 74], "trip_date": ["2025-03-05"] * 2,
+                      "occupancy": [0.5, 0.5], "n_segments": [1, 1]})
+    s = cv.fold_scores_tt(v, np.array([0.5, 5.0]), "A")
+    assert s["all"] == 0.0

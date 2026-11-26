@@ -41,3 +41,19 @@ def test_build_features_scrambled_future_labels():
     full = build_features(df, ORIGIN)
     cut = build_features(df[pd.to_datetime(df.trip_date) <= ORIGIN], ORIGIN)
     pd.testing.assert_frame_equal(full.loc[cut.index], cut, check_dtype=False)
+
+
+@pytest.mark.parametrize("mod", ["stat_mean", "two_stage"])
+def test_alt_models_ignore_future(mod):
+    import importlib, os
+    if not os.path.exists("data/raw/train.csv"):
+        pytest.skip("no data")
+    m = importlib.import_module(f"src.models.alt.{mod}")
+    df = pd.read_csv("data/raw/train.csv")
+    d = pd.to_datetime(df.trip_date)
+    fut = df[(d > ORIGIN) & (d <= "2025-06-30")]
+    m.fit(df[d <= ORIGIN], ORIGIN)
+    p_cut = m.predict(fut)
+    scr = df.copy(); scr.loc[d > ORIGIN, "occupancy"] = 9.0
+    m.fit(scr, ORIGIN)
+    assert np.allclose(p_cut, m.predict(fut))
