@@ -49,3 +49,14 @@ def summary(scores_by_fold):
     num = sum(FOLDS[k]["weight"] * v["all"] for k, v in scores_by_fold.items())
     den = sum(FOLDS[k]["weight"] for k in scores_by_fold)
     return num / den
+
+
+# Trains that exist in the test period (extra trains 71-74, 735, 736 are train-only).
+# Used ONLY to choose which validation rows are scored; never as a fit input.
+TEST_TRAINS = (27, 28, 709, 710, 731, 732, 733, 734)
+
+
+def fold_scores_tt(val, pred, fold, **kw):
+    """Same as fold_scores but restricted to validation rows of trains present in the test."""
+    m = val["train_n"].isin(TEST_TRAINS).to_numpy()
+    return fold_scores(val[m], pd.Series(pred).to_numpy()[m], fold, **kw)
