@@ -79,3 +79,8 @@ Holiday weekdays (calendar is_offday on Mon-Fri) are 28 of the 244 27/28 test tr
 exist in history (mean .209, between weekday .09 and off-day .45); blending at the plain-weekday weight
 (.9) gives .146, at the weekend weight (.3) .428. Judgement: w_alt = 0.6 for 27/28 on Mon-Fri off-days
 (midpoint), 0.9 plain weekdays, 0.3 Sat/Sun. Label-free (calendar only). Exposure ~.005 wRMSE.
+
+## Adopted: tuned XGBoost and CatBoost (2026-11-27)
+03's Optuna params (best_xgb.json, best_cat.json; TUNED=1 in configs/models.mk). Full-pipeline blend CV:
+all .1563 -> .1558, TT .1161 -> .1145 (A .1157->.1139, B .0740->.0759, C .1591->.1542). Fold A and C
+improve, B slightly worse; rerun bit-identical.
