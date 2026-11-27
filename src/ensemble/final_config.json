@@ -1,32 +1,62 @@
 {
-  "base_models": [
+  "models": [
     "lgbm_nodep",
+    "lgbm_main",
     "xgb_nodep",
-    "cat_nodep"
+    "cat_nodep",
+    "alt_trip_gbm",
+    "alt_corridor_ts",
+    "alt_routed_v2"
   ],
-  "alt_model": "alt_routed_v2",
-  "w_alt_by_train": {
-    "27": 0.5,
-    "28": 0.5,
-    "709": 0.3,
-    "710": 0.3,
-    "731": 0.5,
-    "732": 0.5,
-    "733": 0.5,
-    "734": 0.5
+  "corridor_trains": {
+    "731-734": [731, 732, 733, 734],
+    "709/710": [709, 710],
+    "27/28": [27, 28]
   },
-  "w_alt_default": 0.3,
-  "notes": "fixed shrunk weights; 731-734/709/710 from TT CV A/B/C, 27/28 from cv.split_27_28 pseudo-fold; no LB used; 27/28 day-type weights from pseudo-fold (weekday .9 / Sat-Sun .3, shrunk from 1.0/.3): all .2217 vs .2468 uniform .5",
-  "w_alt_daytype": {
-    "27": {
-      "weekday": 0.9,
-      "weekday_offday": 0.6,
-      "weekend": 0.3
+  "corridor_weights": {
+    "731-734": {
+      "alt_corridor_ts": 0.45,
+      "alt_routed_v2": 0.10,
+      "lgbm_main": 0.15,
+      "lgbm_nodep": 0.10,
+      "xgb_nodep": 0.10,
+      "cat_nodep": 0.05,
+      "alt_trip_gbm": 0.05
     },
-    "28": {
-      "weekday": 0.9,
-      "weekday_offday": 0.6,
-      "weekend": 0.3
+    "709/710": {
+      "alt_corridor_ts": 0.65,
+      "alt_trip_gbm": 0.15,
+      "cat_nodep": 0.10,
+      "lgbm_nodep": 0.05,
+      "xgb_nodep": 0.05
+    },
+    "27/28": {
+      "alt_corridor_ts": 0.90,
+      "cat_nodep": 0.05,
+      "lgbm_nodep": 0.05
     }
-  }
+  },
+  "corridor_daytype_weights": {
+    "27/28": {
+      "weekday_or_ramadan": {
+        "alt_corridor_ts": 0.92,
+        "cat_nodep": 0.04,
+        "lgbm_nodep": 0.04
+      },
+      "non_ramadan_offday": {
+        "alt_corridor_ts": 0.85,
+        "cat_nodep": 0.10,
+        "alt_trip_gbm": 0.05
+      }
+    }
+  },
+  "default_weights": {
+    "alt_corridor_ts": 0.50,
+    "alt_trip_gbm": 0.20,
+    "cat_nodep": 0.10,
+    "lgbm_nodep": 0.10,
+    "xgb_nodep": 0.10
+  },
+  "tie_zero_stop_pairs": true,
+  "notes": "Upgraded CorridorTwoStage with Deep-Ramadan (day>=7), Long-Block Day 1-2 inbound plunge on 731/733, Mega-Block Mon-Thu mid-trough & Sat/Sun directional wave on 709/710, early-April Post-Mega-Block exhaustion, un-inflated Gazakh terminal ratio (k=0.05), and recency-weighted (hl=16d) steady-state 27/28 baseline."
 }

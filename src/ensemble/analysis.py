@@ -9,13 +9,13 @@ import pandas as pd
 from src.common.cv import FOLDS, TEST_TRAINS, fold_scores_tt, horizon_days, summary
 from src.common.metric import wrmse
 from src.ensemble.blend import ROOT, load
+from src.ensemble.final import apply_blend
 
 cfg = json.loads((Path(__file__).parent / "final_config.json").read_text())
-names = cfg["base_models"] + [cfg["alt_model"]]
+names = cfg["models"]
 d = load(names)
 d = d[d.train_n.isin(TEST_TRAINS)].copy()
-w = d.train_n.map(lambda t: cfg["w_alt_by_train"].get(str(t), cfg["w_alt_default"]))
-d["pred"] = np.maximum((1 - w) * d[cfg["base_models"]].mean(axis=1) + w * d[cfg["alt_model"]], 0)
+d["pred"] = apply_blend(d.set_index("id")[names], d.set_index("id")[["train_n", "trip_date"]], cfg, tied_pairs=None)
 d["we"] = pd.to_datetime(d.trip_date).dt.dayofweek >= 5
 d["h"] = 0
 for k in FOLDS:

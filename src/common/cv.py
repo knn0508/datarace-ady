@@ -73,3 +73,33 @@ def split_27_28(df, date_col="trip_date"):
     d = pd.to_datetime(df[date_col])
     val = df[(d >= p["val_start"]) & (d <= p["val_end"]) & df["train_n"].isin(p["trains"])]
     return df[d <= pd.Timestamp(p["origin"])], val
+
+
+# Rolling weekly forward-chaining splits for trains 27/28 across Feb 2026
+# (captures post-winter-break W1, Valentine's W2, Ramadan onset W3, Ramadan steady W4).
+ROLLING_27_28 = [
+    dict(name="W1", origin="2026-01-31", val_start="2026-02-01", val_end="2026-02-07"),
+    dict(name="W2", origin="2026-02-07", val_start="2026-02-08", val_end="2026-02-14"),
+    dict(name="W3", origin="2026-02-14", val_start="2026-02-15", val_end="2026-02-21"),
+    dict(name="W4", origin="2026-02-21", val_start="2026-02-22", val_end="2026-02-28"),
+]
+
+
+def split_rolling_27_28(df, date_col="trip_date"):
+    """Yield (name, origin, train, val) for each rolling Feb 2026 split on trains 27/28."""
+    d = pd.to_datetime(df[date_col])
+    for sp in ROLLING_27_28:
+        tr = df[d <= pd.Timestamp(sp["origin"])]
+        va = df[(d >= sp["val_start"]) & (d <= sp["val_end"]) & df["train_n"].isin((27, 28))]
+        yield sp["name"], sp["origin"], tr, va
+
+
+def group_scores(val, pred, target="occupancy", nseg="n_segments"):
+    """wRMSE broken down by corridor group (731-734, 709/710, 27/28)."""
+    p = pd.Series(pred, index=val.index).to_numpy()
+    out = {}
+    for name, tns in [("731-734", (731, 732, 733, 734)), ("709/710", (709, 710)), ("27/28", (27, 28))]:
+        m = val["train_n"].isin(tns).to_numpy()
+        if m.any():
+            out[name] = wrmse(val[target].to_numpy()[m], p[m], val[nseg].to_numpy()[m])
+    return out
